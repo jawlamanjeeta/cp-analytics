@@ -1,4 +1,6 @@
 from fastapi import FastAPI, HTTPException
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
 
 from app.database import get_connection, init_db
 from app.schemas import (
@@ -18,6 +20,15 @@ app = FastAPI(
     version="1.0.0",
 )
 
+@app.exception_handler(RequestValidationError)
+async def validation_exception_handler(request, exc):
+    return JSONResponse(
+        status_code=400,
+        content={
+            "detail": "Invalid event data",
+            "errors": exc.errors(),
+        },
+    )
 
 @app.on_event("startup")
 def startup():
@@ -103,3 +114,5 @@ def audit_log(
         ).fetchall()
 
         return [dict(row) for row in rows]
+    
+    
